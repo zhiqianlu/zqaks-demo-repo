@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Book Query</title>
+</head>
+<body>
+    <h1>Book Query</h1>
+<form id="captcha-form">
+  <input type="email" id="email" name="email" placeholder="请输入邮箱" required>
+  <button type="button" onclick="sendCaptcha()">获取验证码</button>
+</form>
+<div id="msg"></div>
+<script>
+function sendCaptcha() {
+    var email = document.getElementById('email').value;
+    if (!email) {
+        document.getElementById('msg').innerText = '请输入邮箱';
+        return;
+    }
+    fetch('/captcha/?email=' + encodeURIComponent(email))
+      .then(response => response.json())
+      .then(data => {
+        document.getElementById('msg').innerText = data.message;
+      })
+      .catch(error => {
+        document.getElementById('msg').innerText = '请求失败';
+      });
+}
+</script>
+</body>
+</html>
