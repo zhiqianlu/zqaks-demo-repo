@@ -12,8 +12,9 @@ from azure.ai.documentintelligence.models import AnalyzeDocumentRequest
 from dotenv import load_dotenv
 from io import BytesIO
 
-# 强制重新加载环境变量（覆盖系统环境变量）
-load_dotenv(override=True)
+# 加载 .env 文件（但不覆盖已存在的环境变量）
+# 这样容器环境变量优先级更高
+load_dotenv(override=False)
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 限制文件大小为 16MB
