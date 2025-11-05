@@ -18,12 +18,14 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # 复制项目文件
 COPY app.py .
-COPY .env .
 COPY templates/ ./templates/
-COPY static/ ./static/
 
-# 创建上传目录
-RUN mkdir -p uploads
+# 创建必要的目录
+RUN mkdir -p uploads static
+
+# 创建默认 .env 文件模板（将被环境变量覆盖）
+RUN echo "AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=" > .env && \
+    echo "AZURE_DOCUMENT_INTELLIGENCE_KEY=" >> .env
 
 # 暴露端口
 EXPOSE 5000

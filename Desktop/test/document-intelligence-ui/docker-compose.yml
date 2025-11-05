@@ -11,10 +11,9 @@ services:
     volumes:
       # 挂载上传目录以持久化文件
       - ./uploads:/app/uploads
-    environment:
-      # 可以通过环境变量覆盖 .env 文件
-      - AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=${AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT}
-      - AZURE_DOCUMENT_INTELLIGENCE_KEY=${AZURE_DOCUMENT_INTELLIGENCE_KEY}
+    env_file:
+      # 从 .env 文件读取环境变量
+      - .env
     restart: unless-stopped
     networks:
       - app-network

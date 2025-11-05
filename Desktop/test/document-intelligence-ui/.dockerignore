@@ -13,6 +13,10 @@ venv/
 env/
 ENV/
 
+# Environment files (use environment variables instead)
+.env
+.env.*
+
 # IDEs
 .vscode/
 .idea/
@@ -29,6 +33,12 @@ uploads/*
 # Documentation
 *.md
 !README.md
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+DOCKER.md
 
 # Tests
 test_*.py
