@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Document Intelligence - 文档内容提取</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px dashed #667eea;
+        }
+
+        .upload-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 12px 24px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .file-upload-area {
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-upload-area:hover {
+            background: #f0f0f0;
+        }
+
+        .file-upload-area.dragover {
+            background: #e3f2fd;
+            border-color: #2196F3;
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .supported-formats {
+            font-size: 14px;
+            color: #999;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .url-input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .result-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .result-section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .text-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            line-height: 1.6;
+        }
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin-bottom: 15px;
+        }
+
+        .table-container h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        table th {
+            background: #667eea;
+            color: white;
+        }
+
+        table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .page-info {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .page-info h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .line-content {
+            padding: 8px;
+            background: #f8f9fa;
+            border-left: 3px solid #667eea;
+            margin-bottom: 5px;
+            border-radius: 4px;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+
+        .copy-btn {
+            float: right;
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .copy-btn:hover {
+            background: #5568d3;
+        }
+
+        .download-btn {
+            float: right;
+            padding: 8px 16px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .download-btn:hover {
+            background: #218838;
+        }
+
+        .action-buttons {
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 Azure Document Intelligence</h1>
+            <p>支持 PDF、Word、Excel 等多种文档格式的智能内容提取</p>
+        </div>
+
+        <div class="content">
+            <!-- 上传区域 -->
+            <div class="upload-section">
+                <div class="upload-tabs">
+                    <button class="tab-button active" onclick="switchTab('file')">📁 上传文件</button>
+                    <button class="tab-button" onclick="switchTab('url')">🔗 URL 链接</button>
+                </div>
+
+                <!-- 文件上传 -->
+                <div id="file-tab" class="tab-content active">
+                    <div class="file-upload-area" id="dropArea" onclick="document.getElementById('fileInput').click()">
+                        <div class="upload-icon">📤</div>
+                        <div class="upload-text">点击选择文件或拖拽文件到这里</div>
+                        <div class="supported-formats">
+                            支持格式: PDF, Word (docx/doc), Excel (xlsx/xls), PowerPoint (pptx/ppt), 图片 (png/jpg/jpeg/tiff/bmp)
+                        </div>
+                    </div>
+                    <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.png,.jpg,.jpeg,.tiff,.bmp">
+                </div>
+
+                <!-- URL 上传 -->
+                <div id="url-tab" class="tab-content">
+                    <div class="url-input-group">
+                        <input type="text" class="url-input" id="urlInput" placeholder="输入文档 URL (例如: https://example.com/document.pdf)">
+                        <button class="btn" onclick="analyzeUrl()">分析</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 加载中 -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在分析文档，请稍候...</p>
+            </div>
+
+            <!-- 结果显示 -->
+            <div class="results" id="results">
+                <!-- 操作按钮 -->
+                <div class="result-section">
+                    <div class="action-buttons">
+                        <button class="download-btn" onclick="downloadMarkdown()">� 下载 Markdown</button>
+                        <button class="copy-btn" onclick="copyText()">📋 复制文本</button>
+                    </div>
+                </div>
+
+                <!-- 提取的文本 -->
+                <div class="result-section">
+                    <h2>📝 提取的文本内容</h2>
+                    <div class="text-content" id="textContent"></div>
+                </div>
+
+                <!-- 表格 -->
+                <div class="result-section" id="tablesSection" style="display: none;">
+                    <h2>📊 提取的表格</h2>
+                    <div id="tablesContent"></div>
+                </div>
+
+                <!-- 页面详情 -->
+                <div class="result-section" id="pagesSection" style="display: none;">
+                    <h2>📑 页面详情</h2>
+                    <div id="pagesContent"></div>
+                </div>
+            </div>
+
+            <!-- 错误提示 -->
+            <div class="error" id="error" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // 切换标签页
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            if (tab === 'file') {
+                document.querySelector('.tab-button:first-child').classList.add('active');
+                document.getElementById('file-tab').classList.add('active');
+            } else {
+                document.querySelector('.tab-button:last-child').classList.add('active');
+                document.getElementById('url-tab').classList.add('active');
+            }
+        }
+
+        // 文件上传处理
+        const fileInput = document.getElementById('fileInput');
+        const dropArea = document.getElementById('dropArea');
+
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // 拖拽上传
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => {
+                dropArea.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => {
+                dropArea.classList.remove('dragover');
+            }, false);
+        });
+
+        dropArea.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect();
+            }
+        }
+
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            if (file) {
+                uploadFile(file);
+            }
+        }
+
+        // 上传文件
+        async function uploadFile(file) {
+            showLoading();
+            hideError();
+            hideResults();
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.success) {
+                    displayResults(data.data);
+                } else {
+                    showError(data.error || '文件处理失败');
+                }
+            } catch (error) {
+                hideLoading();
+                showError('上传失败: ' + error.message);
+            }
+        }
+
+        // 分析 URL
+        async function analyzeUrl() {
+            const url = document.getElementById('urlInput').value.trim();
+            
+            if (!url) {
+                showError('请输入有效的 URL');
+                return;
+            }
+
+            showLoading();
+            hideError();
+            hideResults();
+
+            try {
+                const response = await fetch('/analyze-url', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.success) {
+                    displayResults(data.data);
+                } else {
+                    showError(data.error || 'URL 分析失败');
+                }
+            } catch (error) {
+                hideLoading();
+                showError('分析失败: ' + error.message);
+            }
+        }
+
+        // 显示结果
+        function displayResults(data) {
+            // 保存数据供下载使用
+            extractedData = data;
+            
+            // 显示文本内容
+            const textContent = document.getElementById('textContent');
+            textContent.textContent = data.text || '未提取到文本内容';
+
+            // 显示表格
+            if (data.tables && data.tables.length > 0) {
+                const tablesSection = document.getElementById('tablesSection');
+                const tablesContent = document.getElementById('tablesContent');
+                tablesContent.innerHTML = '';
+
+                data.tables.forEach(table => {
+                    const tableDiv = document.createElement('div');
+                    tableDiv.className = 'table-container';
+                    
+                    const title = document.createElement('h3');
+                    title.textContent = `表格 ${table.table_number} (${table.row_count} 行 × ${table.column_count} 列)`;
+                    tableDiv.appendChild(title);
+
+                    const tableElem = document.createElement('table');
+                    const matrix = Array(table.row_count).fill(null).map(() => Array(table.column_count).fill(''));
+
+                    table.cells.forEach(cell => {
+                        matrix[cell.row_index][cell.column_index] = cell.content;
+                    });
+
+                    matrix.forEach((row, rowIndex) => {
+                        const tr = document.createElement('tr');
+                        row.forEach((cellContent, colIndex) => {
+                            const td = rowIndex === 0 ? document.createElement('th') : document.createElement('td');
+                            td.textContent = cellContent;
+                            tr.appendChild(td);
+                        });
+                        tableElem.appendChild(tr);
+                    });
+
+                    tableDiv.appendChild(tableElem);
+                    tablesContent.appendChild(tableDiv);
+                });
+
+                tablesSection.style.display = 'block';
+            } else {
+                document.getElementById('tablesSection').style.display = 'none';
+            }
+
+            // 显示页面详情
+            if (data.pages && data.pages.length > 0) {
+                const pagesSection = document.getElementById('pagesSection');
+                const pagesContent = document.getElementById('pagesContent');
+                pagesContent.innerHTML = '';
+
+                data.pages.forEach(page => {
+                    const pageDiv = document.createElement('div');
+                    pageDiv.className = 'page-info';
+                    
+                    const title = document.createElement('h3');
+                    title.innerHTML = `页面 ${page.page_number} <span class="badge">${page.lines.length} 行文本</span>`;
+                    pageDiv.appendChild(title);
+
+                    if (page.lines && page.lines.length > 0) {
+                        page.lines.slice(0, 10).forEach(line => {
+                            const lineDiv = document.createElement('div');
+                            lineDiv.className = 'line-content';
+                            lineDiv.textContent = line.content;
+                            pageDiv.appendChild(lineDiv);
+                        });
+
+                        if (page.lines.length > 10) {
+                            const moreDiv = document.createElement('div');
+                            moreDiv.style.textAlign = 'center';
+                            moreDiv.style.padding = '10px';
+                            moreDiv.style.color = '#666';
+                            moreDiv.textContent = `... 还有 ${page.lines.length - 10} 行`;
+                            pageDiv.appendChild(moreDiv);
+                        }
+                    }
+
+                    pagesContent.appendChild(pageDiv);
+                });
+
+                pagesSection.style.display = 'block';
+            } else {
+                document.getElementById('pagesSection').style.display = 'none';
+            }
+
+            document.getElementById('results').classList.add('active');
+        }
+
+        // 全局变量存储提取的数据
+        let extractedData = null;
+
+        // 复制文本
+        function copyText() {
+            const textContent = document.getElementById('textContent').textContent;
+            navigator.clipboard.writeText(textContent).then(() => {
+                alert('文本已复制到剪贴板');
+            });
+        }
+
+        // 下载 Markdown
+        async function downloadMarkdown() {
+            if (!extractedData) {
+                alert('没有可下载的数据');
+                return;
+            }
+
+            try {
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+                const filename = `document_${timestamp}.md`;
+                
+                const response = await fetch('/download-markdown', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        data: extractedData,
+                        filename: filename
+                    })
+                });
+
+                if (response.ok) {
+                    // 创建 Blob 对象，明确指定类型
+                    const blob = await response.blob();
+                    const blobWithType = new Blob([blob], { type: 'text/markdown; charset=utf-8' });
+                    const url = window.URL.createObjectURL(blobWithType);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    
+                    // 延迟清理，确保下载完成
+                    setTimeout(() => {
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                    }, 100);
+                    
+                    alert('Markdown 文件已下载: ' + filename);
+                } else {
+                    const error = await response.json();
+                    alert('下载失败: ' + (error.error || '未知错误'));
+                }
+            } catch (error) {
+                console.error('下载错误:', error);
+                alert('下载失败: ' + error.message);
+            }
+        }
+
+        // 显示/隐藏加载状态
+        function showLoading() {
+            document.getElementById('loading').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+        }
+
+        // 显示/隐藏结果
+        function hideResults() {
+            document.getElementById('results').classList.remove('active');
+        }
+
+        // 显示/隐藏错误
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

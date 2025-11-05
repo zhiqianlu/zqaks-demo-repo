@@ -1,0 +1,5 @@
+Flask==3.0.0
+python-dotenv==1.0.0
+azure-ai-documentintelligence==1.0.0b4
+azure-core==1.30.0
+Werkzeug==3.0.1
